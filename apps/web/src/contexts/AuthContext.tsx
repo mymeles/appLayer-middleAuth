@@ -54,8 +54,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const signOut = async () => {
-    await supabase.auth.signOut()
-    router.push('/')
+    try {
+      // Clear local state immediately
+      setUser(null)
+      setSession(null)
+
+      // Sign out from Supabase
+      await supabase.auth.signOut()
+
+      // Force a full page reload to home to clear all state
+      if (typeof window !== 'undefined') {
+        window.location.href = '/'
+      }
+    } catch (error) {
+      console.error('Error signing out:', error)
+      // Still redirect on error
+      if (typeof window !== 'undefined') {
+        window.location.href = '/'
+      }
+    }
   }
 
   return (

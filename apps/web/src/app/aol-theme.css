@@ -1,0 +1,423 @@
+/* AOL Classic 90's Theme */
+
+:root {
+  /* Classic Windows 95/AOL Colors */
+  --aol-chrome: #C0C0C0;
+  --aol-chrome-light: #DFDFDF;
+  --aol-chrome-dark: #808080;
+  --aol-chrome-darker: #404040;
+  --aol-blue: #000080;
+  --aol-blue-title: #000080;
+  --aol-teal: #008080;
+  --aol-yellow: #FFFF00;
+  --aol-white: #FFFFFF;
+  --aol-black: #000000;
+  --aol-panel: #C0C0C0;
+
+  /* Override dark mode */
+  --background: #C0C0C0;
+  --foreground: #000000;
+}
+
+/* Force light theme with classic gray background */
+body {
+  font-family: 'MS Sans Serif', 'Microsoft Sans Serif', 'Arial', sans-serif !important;
+  background: var(--aol-chrome) !important;
+  color: var(--aol-black) !important;
+  font-size: 11px !important;
+}
+
+/* AOL Window Style - Classic 90s */
+.aol-window {
+  background: var(--aol-chrome);
+  border: 2px outset var(--aol-chrome-light);
+  box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.5);
+}
+
+.aol-title-bar {
+  background: var(--aol-blue-title);
+  background: linear-gradient(to right, var(--aol-blue-title) 0%, #1084D0 100%);
+  color: white;
+  padding: 3px 4px;
+  font-weight: bold;
+  font-size: 11px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--aol-chrome-dark);
+}
+
+.aol-title-bar::before {
+  content: "";
+  width: 16px;
+  height: 14px;
+  background: var(--aol-yellow);
+  border: 1px outset var(--aol-chrome-light);
+  display: inline-block;
+}
+
+/* AOL Buttons - Classic 90s 3D Style */
+.aol-button {
+  background: var(--aol-chrome) !important;
+  border: 2px outset var(--aol-chrome-light) !important;
+  border-radius: 0 !important;
+  color: var(--aol-black) !important;
+  font-weight: normal !important;
+  padding: 4px 12px !important;
+  cursor: pointer;
+  box-shadow: none;
+  font-size: 11px !important;
+  min-width: 75px;
+}
+
+.aol-button:hover {
+  background: var(--aol-chrome-light) !important;
+}
+
+.aol-button:active {
+  border-style: inset !important;
+  padding: 5px 11px 3px 13px !important;
+}
+
+.aol-button-primary {
+  background: var(--aol-chrome) !important;
+  color: var(--aol-black) !important;
+  border: 2px outset var(--aol-chrome-light) !important;
+  font-weight: bold !important;
+}
+
+.aol-button-primary:hover {
+  background: var(--aol-chrome-light) !important;
+}
+
+.aol-button-primary:active {
+  border-style: inset !important;
+  padding: 5px 11px 3px 13px !important;
+}
+
+/* AOL Input Fields - Classic 90s */
+.aol-input {
+  border: 2px inset var(--aol-chrome-light) !important;
+  background: white !important;
+  color: var(--aol-black) !important;
+  padding: 2px 4px !important;
+  font-family: 'MS Sans Serif', 'Arial', sans-serif !important;
+  border-radius: 0 !important;
+  font-size: 11px !important;
+}
+
+.aol-input:focus {
+  outline: none !important;
+  border: 2px inset var(--aol-chrome-dark) !important;
+}
+
+/* AOL Panel/Card - Classic 90s */
+.aol-panel {
+  background: var(--aol-white);
+  border: 2px groove var(--aol-chrome-dark);
+  padding: 8px;
+  box-shadow: none;
+}
+
+/* AOL Link Style - Classic Blue */
+.aol-link {
+  color: #0000EE !important;
+  text-decoration: underline !important;
+  cursor: pointer;
+}
+
+.aol-link:hover {
+  color: #551A8B !important;
+}
+
+.aol-link:visited {
+  color: #551A8B !important;
+}
+
+/* AOL Logo Style - Classic */
+.aol-logo {
+  font-family: 'Arial Black', 'Arial', sans-serif;
+  font-weight: 900;
+  font-size: 64px;
+  color: var(--aol-blue-title);
+  text-shadow: 2px 2px 0px var(--aol-chrome-dark);
+  letter-spacing: -4px;
+}
+
+.aol-tagline {
+  color: var(--aol-black);
+  font-style: italic;
+  font-size: 10px;
+  font-weight: bold;
+}
+
+/* AOL Status Bar - Classic 90s */
+.aol-status-bar {
+  background: var(--aol-chrome);
+  border-top: 2px groove var(--aol-chrome-dark);
+  padding: 2px 4px;
+  font-size: 11px;
+  color: var(--aol-black);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* AOL Navigation Bar - Classic Toolbar */
+.aol-nav {
+  background: var(--aol-chrome);
+  border-bottom: 2px groove var(--aol-chrome-dark);
+  padding: 4px;
+  box-shadow: none;
+}
+
+/* AOL Icon Style - Classic 90s Icons */
+.aol-icon {
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  background: var(--aol-chrome);
+  border: 1px outset var(--aol-chrome-light);
+  text-align: center;
+  line-height: 32px;
+  font-size: 20px;
+}
+
+/* AOL Badge - Classic */
+.aol-badge {
+  background: var(--aol-chrome);
+  border: 2px outset var(--aol-chrome-light);
+  padding: 2px 8px;
+  font-weight: bold;
+  font-size: 11px;
+}
+
+.aol-badge-online {
+  background: #008000;
+  color: white;
+  border: 2px outset #00A000;
+}
+
+.aol-badge-offline {
+  background: #800000;
+  color: white;
+  border: 2px outset #A00000;
+}
+
+/* Classic Windows 95 scrollbar */
+::-webkit-scrollbar {
+  width: 16px;
+  height: 16px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--aol-chrome);
+  border: 1px solid var(--aol-chrome-dark);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--aol-chrome);
+  border: 2px outset var(--aol-chrome-light);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--aol-chrome-light);
+}
+
+::-webkit-scrollbar-button {
+  background: var(--aol-chrome);
+  border: 2px outset var(--aol-chrome-light);
+  height: 16px;
+  width: 16px;
+}
+
+/* Welcome Message - Classic AOL */
+.aol-welcome {
+  background: var(--aol-teal);
+  color: white;
+  padding: 16px;
+  border: 2px outset var(--aol-chrome-light);
+  box-shadow: none;
+  text-align: center;
+  margin-bottom: 12px;
+}
+
+.aol-welcome h1 {
+  font-size: 24px;
+  margin: 0;
+  text-shadow: 1px 1px 0px rgba(0, 0, 0, 0.5);
+  font-weight: bold;
+}
+
+.aol-welcome p {
+  margin: 8px 0 0 0;
+  font-size: 12px;
+}
+
+/* "You've Got Mail" style - Classic */
+.aol-mail-notice {
+  background: var(--aol-yellow);
+  border: 2px outset var(--aol-chrome-light);
+  padding: 8px 12px;
+  font-weight: bold;
+  text-align: center;
+  display: inline-block;
+  font-size: 12px;
+  color: var(--aol-black);
+}
+
+/* Table styling - Classic 90s */
+table {
+  border: 2px groove var(--aol-chrome-dark);
+  background: white;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 11px;
+}
+
+th {
+  background: var(--aol-chrome);
+  border-bottom: 2px groove var(--aol-chrome-dark);
+  padding: 4px 8px;
+  font-weight: bold;
+  text-align: left;
+  font-size: 11px;
+}
+
+td {
+  border-bottom: 1px solid var(--aol-chrome);
+  padding: 4px 8px;
+  font-size: 11px;
+}
+
+tr:hover {
+  background: #E0E0E0;
+}
+
+/* Disable dark mode styles - Force classic gray theme */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #C0C0C0;
+    --foreground: #000000;
+  }
+
+  body {
+    background: var(--aol-chrome) !important;
+    color: var(--aol-black) !important;
+  }
+}
+
+/* Additional utility classes for classic 90s look */
+.aol-separator {
+  height: 2px;
+  background: var(--aol-chrome-dark);
+  border-top: 1px solid var(--aol-chrome-light);
+  border-bottom: 1px solid var(--aol-chrome-darker);
+  margin: 8px 0;
+}
+
+.aol-toolbar-button {
+  background: var(--aol-chrome);
+  border: 2px outset var(--aol-chrome-light);
+  padding: 4px 8px;
+  margin: 2px;
+  cursor: pointer;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.aol-toolbar-button:active {
+  border-style: inset;
+}
+
+.aol-menu {
+  background: var(--aol-chrome);
+  border: 2px outset var(--aol-chrome-light);
+  box-shadow: 2px 2px 0px rgba(0, 0, 0, 0.5);
+  padding: 2px;
+}
+
+.aol-menu-item {
+  padding: 4px 20px 4px 8px;
+  cursor: pointer;
+  font-size: 11px;
+}
+
+.aol-menu-item:hover {
+  background: var(--aol-blue-title);
+  color: white;
+}
+
+/* Fix for Supabase Auth UI to match AOL theme */
+.supabase-auth-ui_ui-button {
+  background: var(--aol-chrome) !important;
+  border: 2px outset var(--aol-chrome-light) !important;
+  border-radius: 0 !important;
+  color: var(--aol-black) !important;
+  font-size: 11px !important;
+  padding: 4px 12px !important;
+  min-width: 75px;
+}
+
+.supabase-auth-ui_ui-button:hover {
+  background: var(--aol-chrome-light) !important;
+}
+
+.supabase-auth-ui_ui-input {
+  border: 2px inset var(--aol-chrome-light) !important;
+  background: white !important;
+  border-radius: 0 !important;
+  font-size: 11px !important;
+  padding: 2px 4px !important;
+}
+
+.supabase-auth-ui_ui-label {
+  font-size: 11px !important;
+  font-weight: bold !important;
+  color: var(--aol-black) !important;
+}
+
+/* Classic 90s Animations */
+@keyframes blink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+@keyframes bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-5px);
+  }
+  75% {
+    transform: translateX(5px);
+  }
+}
+
+.blink {
+  animation: blink 1s infinite;
+}
+
+.animate-bounce {
+  animation: bounce 0.5s ease-in-out 3;
+}
+
+.animate-shake {
+  animation: shake 0.3s ease-in-out infinite;
+}

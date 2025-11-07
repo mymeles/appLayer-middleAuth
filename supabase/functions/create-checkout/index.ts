@@ -7,17 +7,28 @@ const stripe = new Stripe(Deno.env.get('STRIPE_SECRET_KEY') as string, {
   httpClient: Stripe.createFetchHttpClient(),
 });
 
-const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+// Supabase automatically provides these environment variables
+const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? Deno.env.get('NEXT_PUBLIC_SUPABASE_URL')!;
+const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SERVICE_ROLE_KEY')!;
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
 
 serve(async (req) => {
+  // Handle CORS preflight requests
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
   try {
     // Get JWT from Authorization header
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
       return new Response(JSON.stringify({ error: 'Missing authorization' }), {
         status: 401,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
@@ -29,7 +40,7 @@ serve(async (req) => {
     if (userError || !user) {
       return new Response(JSON.stringify({ error: 'Invalid token' }), {
         status: 401,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
 
@@ -61,18 +72,15 @@ serve(async (req) => {
         });
     }
 
-    // Create checkout session for credit top-up
+    // Create checkout session for account top-up
     const { amount } = await req.json(); // Amount in dollars (e.g., 10, 50, 100)
 
     if (!amount || amount < 10 || amount > 10000) {
       return new Response(JSON.stringify({ error: 'Amount must be between $10 and $10,000' }), {
         status: 400,
-        headers: { 'Content-Type': 'application/json' },
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
     }
-
-    // Calculate credits (e.g., $1 = 100 credits, or customize your rate)
-    const creditsToAdd = amount * 100;
 
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
@@ -81,8 +89,8 @@ serve(async (req) => {
           price_data: {
             currency: 'usd',
             product_data: {
-              name: `${creditsToAdd.toLocaleString()} API Credits`,
-              description: `Top up your account with ${creditsToAdd.toLocaleString()} credits`,
+              name: `$${amount.toFixed(2)} Account Balance`,
+              description: `Add $${amount.toFixed(2)} to your AppLayer AI balance`,
             },
             unit_amount: amount * 100, // Stripe uses cents
           },
@@ -90,22 +98,21 @@ serve(async (req) => {
         },
       ],
       mode: 'payment', // One-time payment, not subscription
-      success_url: `${Deno.env.get('CHECKOUT_SUCCESS_URL')}?session_id={CHECKOUT_SESSION_ID}&credits=${creditsToAdd}`,
+      success_url: `${Deno.env.get('CHECKOUT_SUCCESS_URL')}?session_id={CHECKOUT_SESSION_ID}&amount=${amount}`,
       cancel_url: Deno.env.get('CHECKOUT_CANCEL_URL'),
       metadata: {
         user_id: user.id,
-        credits: creditsToAdd.toString(),
-        amount: amount.toString(),
+        amount_usd: amount.toString(),
       },
     });
 
     return new Response(JSON.stringify({ url: session.url }), {
-      headers: { 'Content-Type': 'application/json' },
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   } catch (error) {
     return new Response(JSON.stringify({ error: error.message }), {
       status: 500,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
   }
 });
