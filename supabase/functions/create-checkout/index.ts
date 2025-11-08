@@ -98,8 +98,8 @@ serve(async (req) => {
         },
       ],
       mode: 'payment', // One-time payment, not subscription
-      success_url: `${Deno.env.get('CHECKOUT_SUCCESS_URL')}?session_id={CHECKOUT_SESSION_ID}&amount=${amount}`,
-      cancel_url: Deno.env.get('CHECKOUT_CANCEL_URL'),
+      success_url: `${Deno.env.get('CHECKOUT_SUCCESS_URL') || 'http://localhost:3000/dashboard'}?session_id={CHECKOUT_SESSION_ID}&amount=${amount}`,
+      cancel_url: Deno.env.get('CHECKOUT_CANCEL_URL') || 'http://localhost:3000/billing',
       metadata: {
         user_id: user.id,
         amount_usd: amount.toString(),

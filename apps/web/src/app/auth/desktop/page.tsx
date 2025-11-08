@@ -1,0 +1,213 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Auth } from '@supabase/auth-ui-react'
+import { ThemeSupa } from '@supabase/auth-ui-shared'
+import { supabase } from '@/lib/supabase'
+import { useAuth } from '@/contexts/AuthContext'
+
+export default function DesktopAuthPage() {
+  const { user, session } = useAuth()
+  const router = useRouter()
+  const searchParams = useSearchParams()
+  const [redirecting, setRedirecting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  // Get the state parameter from URL (used to prevent CSRF)
+  const state = searchParams.get('state')
+  const returnUrl = searchParams.get('return_url') || 'dayad://auth/callback'
+
+  // Check if this is a localhost callback (for testing)
+  const isLocalhost = returnUrl.startsWith('http://localhost') || returnUrl.startsWith('http://127.0.0.1')
+
+  useEffect(() => {
+    // If user is already authenticated, redirect to desktop app
+    if (user && session) {
+      handleDesktopRedirect()
+    }
+  }, [user, session])
+
+  const handleDesktopRedirect = async () => {
+    if (!session) return
+
+    setRedirecting(true)
+
+    try {
+      // Get a fresh access token
+      const { data: { session: freshSession }, error } = await supabase.auth.getSession()
+      
+      if (error || !freshSession) {
+        setError('Failed to get session. Please try again.')
+        setRedirecting(false)
+        return
+      }
+
+      // Build the redirect URL with tokens
+      const params = new URLSearchParams({
+        access_token: freshSession.access_token,
+        refresh_token: freshSession.refresh_token,
+        expires_at: freshSession.expires_at?.toString() || '',
+        user_id: freshSession.user.id,
+        email: freshSession.user.email || '',
+      })
+
+      // Add state if provided (for CSRF protection)
+      if (state) {
+        params.append('state', state)
+      }
+
+      const desktopUrl = `${returnUrl}?${params.toString()}`
+
+      // Try to redirect to desktop app or localhost
+      if (isLocalhost) {
+        // For localhost testing, redirect directly
+        window.location.href = desktopUrl
+      } else {
+        // For custom protocol, try to open and show instructions
+        window.location.href = desktopUrl
+      }
+
+      // Show success message after a delay
+      setTimeout(() => {
+        setRedirecting(false)
+      }, 2000)
+    } catch (err) {
+      console.error('Error redirecting to desktop:', err)
+      setError('Failed to redirect to desktop app. Please try again.')
+      setRedirecting(false)
+    }
+  }
+
+  if (redirecting) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="aol-window" style={{ width: '400px', maxWidth: '90%' }}>
+          <div className="aol-title-bar">Redirecting to Desktop App</div>
+          <div className="p-6 text-center" style={{ background: 'white' }}>
+            <div className="text-6xl mb-4">🚀</div>
+            <h2 className="font-bold mb-2" style={{ fontSize: '16px' }}>
+              Authentication Successful!
+            </h2>
+            <p style={{ fontSize: '11px' }} className="mb-4">
+              Redirecting you back to Dayad Desktop...
+            </p>
+            <div className="aol-panel p-3 mb-4">
+              <p style={{ fontSize: '10px' }}>
+                If the app doesn&apos;t open automatically, please return to the desktop application.
+              </p>
+            </div>
+            <button
+              onClick={() => router.push('/dashboard')}
+              className="aol-button"
+            >
+              Go to Web Dashboard Instead
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen flex items-center justify-center p-4">
+        <div className="aol-window" style={{ width: '400px', maxWidth: '90%' }}>
+          <div className="aol-title-bar">Authentication Error</div>
+          <div className="p-6 text-center" style={{ background: 'white' }}>
+            <div className="text-6xl mb-4">⚠️</div>
+            <h2 className="font-bold mb-2" style={{ fontSize: '16px' }}>
+              Something Went Wrong
+            </h2>
+            <p style={{ fontSize: '11px' }} className="mb-4">
+              {error}
+            </p>
+            <div className="space-y-2">
+              <button
+                onClick={() => {
+                  setError(null)
+                  window.location.reload()
+                }}
+                className="aol-button aol-button-primary w-full"
+              >
+                Try Again
+              </button>
+              <button
+                onClick={() => router.push('/dashboard')}
+                className="aol-button w-full"
+              >
+                Go to Dashboard
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <div style={{ width: '400px', maxWidth: '90%' }}>
+        {/* Info Banner */}
+        <div className="aol-panel p-3 mb-4" style={{ background: '#FFFF00' }}>
+          <p style={{ fontSize: '10px' }} className="font-bold text-center">
+            🖥️ Authenticating for Dayad Desktop
+          </p>
+        </div>
+
+        {/* Auth Window */}
+        <div className="aol-window mb-3">
+          <div className="aol-title-bar">
+            Sign In to Dayad Desktop
+          </div>
+          <div className="p-6">
+            <div className="text-center mb-4">
+              <h2 className="text-lg font-bold mb-1">
+                Welcome to Dayad!
+              </h2>
+              <p style={{ fontSize: '11px' }}>
+                Sign in to connect your desktop application
+              </p>
+            </div>
+
+            <Auth
+              supabaseClient={supabase}
+              appearance={{
+                theme: ThemeSupa,
+                variables: {
+                  default: {
+                    colors: {
+                      brand: '#0066CC',
+                      brandAccent: '#003D7A',
+                    },
+                  },
+                },
+                className: {
+                  button: 'aol-button aol-button-primary',
+                  input: 'aol-input',
+                },
+              }}
+              providers={[]}
+              redirectTo={typeof window !== 'undefined' ? `${window.location.origin}/auth/desktop/callback` : '/auth/desktop/callback'}
+              view="sign_in"
+              showLinks={true}
+            />
+          </div>
+        </div>
+
+        <div className="text-center">
+          <p style={{ fontSize: '11px', color: '#000' }}>
+            Don&apos;t have an account?{' '}
+            <a 
+              href={`/auth/desktop/signup${state ? `?state=${state}` : ''}`}
+              className="aol-link"
+            >
+              Sign up here!
+            </a>
+          </p>
+        </div>
+      </div>
+    </div>
+  )
+}
+

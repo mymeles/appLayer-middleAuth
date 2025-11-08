@@ -335,6 +335,36 @@ middle_auth/
 
 Visit `http://localhost:3000`
 
+## Desktop App Authentication
+
+This system includes a complete OAuth-style authentication flow for desktop applications (Dayad Desktop).
+
+### How It Works
+
+1. Desktop app opens browser to `/auth/desktop`
+2. User signs up or logs in
+3. Browser redirects to `dayad://auth/callback` with access tokens
+4. Desktop app receives tokens and authenticates
+
+### Quick Start
+
+See the complete guide and examples:
+- **[DESKTOP-AUTH-GUIDE.md](DESKTOP-AUTH-GUIDE.md)** - Comprehensive implementation guide
+- **[examples/desktop-auth-example.js](examples/desktop-auth-example.js)** - Complete Electron example
+- **[examples/README.md](examples/README.md)** - Quick start and troubleshooting
+
+### Web Endpoints
+
+- `/auth/desktop` - Desktop sign-in page
+- `/auth/desktop/signup` - Desktop sign-up page
+- `/auth/desktop/callback` - OAuth callback handler
+
+### Configuration
+
+Add to your Supabase project settings:
+- Redirect URL: `dayad://auth/callback`
+- Already configured in `supabase/config.toml`
+
 ## Technology Stack
 
 - **Frontend:** Next.js 15, React 19, TypeScript, Tailwind CSS
@@ -355,6 +385,7 @@ Visit `http://localhost:3000`
 - ✅ Webhook handling for real-time updates
 - ✅ TypeScript throughout
 - ✅ Mobile-responsive UI
+- ✅ **Desktop app authentication** - OAuth-style redirect flow for Dayad Desktop
 
 ## Security Best Practices
 

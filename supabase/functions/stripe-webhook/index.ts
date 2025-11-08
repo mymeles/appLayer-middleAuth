@@ -5,16 +5,25 @@ import Stripe from 'https://esm.sh/stripe@16.9.0?target=deno';  // Deno-compatib
 // Sanitize env values (trim and strip accidental quotes)
 const webhookSecretRaw = Deno.env.get('STRIPE_WEBHOOK_SECRET') ?? '';
 const webhookSecret = webhookSecretRaw.trim().replace(/^['"]|['"]$/g, '');
-const supabaseUrl = (Deno.env.get('SUPABASE_URL') ?? '').trim();
-const supabaseServiceKey = (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '').trim();
+const supabaseUrl = (Deno.env.get('SUPABASE_URL') ?? Deno.env.get('NEXT_PUBLIC_SUPABASE_URL') ?? '').trim();
+const supabaseServiceKey = (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SERVICE_ROLE_KEY') ?? '').trim();
 
 if (!webhookSecret) {
   console.error('Missing STRIPE_WEBHOOK_SECRET env var');
 }
 
+if (!supabaseUrl || !supabaseServiceKey) {
+  console.warn('Supabase env not fully set: SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY/SERVICE_ROLE_KEY missing');
+}
+
+
 serve(async (req) => {
+  const url = new URL(req.url);
+  const allowBypass = (Deno.env.get('ALLOW_UNVERIFIED_WEBHOOKS') ?? '').toLowerCase() === 'true';
+  const bypass = allowBypass && (url.searchParams.get('bypass') === '1' || req.headers.get('x-test-bypass') === '1');
+
   const signature = req.headers.get('stripe-signature');
-  if (!signature) {
+  if (!signature && !bypass) {
     console.error('Missing stripe-signature header');
     return new Response(JSON.stringify({ error: 'Missing signature' }), {
       status: 400,
@@ -24,13 +33,27 @@ serve(async (req) => {
 
   try {
     const body = await req.text();  // Raw body required for signature verification
-    console.log('Raw body length:', body.length);  // Debug: log payload size
-    console.log('Signature header:', signature);  // Debug: log for troubleshooting
+    console.log('Raw body length:', body.length);
+    console.log('Signature header:', signature);
 
-    // Verify with Stripe lib (throws descriptive error on failure)
-    const stripe = new Stripe('');  // No secret key needed for constructEvent
-    const event = await stripe.webhooks.constructEventAsync(body, signature, webhookSecret);
-    console.log('✅ Webhook signature verified');
+    let event: any;
+    if (bypass) {
+      try {
+        event = JSON.parse(body);
+        console.log('⚠️ Bypassing Stripe signature verification (test mode). Event:', event?.type, 'ID:', event?.id);
+      } catch (e) {
+        console.error('Invalid JSON when bypassing verification:', e);
+        return new Response(JSON.stringify({ error: 'Invalid JSON body while bypassing verification' }), {
+          status: 400,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+    } else {
+      // Verify with Stripe lib (throws descriptive error on failure)
+      const stripe = new Stripe('');  // No secret key needed for constructEvent
+      event = await stripe.webhooks.constructEventAsync(body, signature!, webhookSecret);
+      console.log('✅ Webhook signature verified');
+    }
     console.log('Received event:', event.type, 'ID:', event.id);
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);

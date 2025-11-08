@@ -23,42 +23,62 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 p-4">
+    <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-8">
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold mb-2">Welcome Back</h1>
-            <p className="text-gray-600 dark:text-gray-400">
-              Sign in to your account
-            </p>
-          </div>
-
-          <Auth
-            supabaseClient={supabase}
-            appearance={{
-              theme: ThemeSupa,
-              variables: {
-                default: {
-                  colors: {
-                    brand: '#2563eb',
-                    brandAccent: '#1d4ed8',
-                  },
-                },
-              },
-            }}
-            providers={[]}
-            redirectTo={`${window.location.origin}/auth/callback`}
-            view="sign_in"
-            showLinks={true}
-          />
+        {/* AppLayer AI Logo */}
+        <div className="text-center mb-4">
+          <div className="aol-logo mb-1">AppLayer AI</div>
+          <div className="aol-tagline">API Authentication Platform</div>
         </div>
 
-        <p className="text-center mt-4 text-sm text-gray-600 dark:text-gray-400">
-          Don't have an account?{' '}
-          <a href="/signup" className="text-blue-600 hover:text-blue-700 font-medium">
-            Sign up
-          </a>
-        </p>
+        {/* Sign In Window */}
+        <div className="aol-window mb-3">
+          <div className="aol-title-bar">
+            Sign In to AppLayer AI
+          </div>
+          <div className="p-6">
+            <div className="text-center mb-4">
+              <h2 className="text-lg font-bold mb-1">
+                Welcome Back!
+              </h2>
+              <p style={{ fontSize: '11px' }}>
+                Sign in to access your account
+              </p>
+            </div>
+
+            <Auth
+              supabaseClient={supabase}
+              appearance={{
+                theme: ThemeSupa,
+                variables: {
+                  default: {
+                    colors: {
+                      brand: '#0066CC',
+                      brandAccent: '#003D7A',
+                    },
+                  },
+                },
+                className: {
+                  button: 'aol-button aol-button-primary',
+                  input: 'aol-input',
+                },
+              }}
+              providers={[]}
+              redirectTo={typeof window !== 'undefined' ? `${window.location.origin}/auth/callback` : '/auth/callback'}
+              view="sign_in"
+              showLinks={true}
+            />
+          </div>
+        </div>
+
+        <div className="text-center">
+          <p style={{ fontSize: '11px', color: '#000' }}>
+            Don&apos;t have an account?{' '}
+            <a href="/signup" className="aol-link">
+              Sign up now!
+            </a>
+          </p>
+        </div>
       </div>
     </div>
   )

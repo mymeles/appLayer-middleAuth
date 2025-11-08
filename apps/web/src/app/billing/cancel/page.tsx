@@ -6,35 +6,36 @@ export default function BillingCancelPage() {
   const router = useRouter()
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 p-4">
-      <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-lg shadow-xl p-8 text-center">
-        <div className="text-6xl mb-6">❌</div>
+    <div className="min-h-screen flex items-center justify-center p-4">
+      <div className="aol-window" style={{ width: '400px', maxWidth: '90%' }}>
+        <div className="aol-title-bar">Payment Cancelled</div>
+        <div className="p-6 text-center" style={{ background: 'white' }}>
+          <div className="text-6xl mb-4">❌</div>
 
-        <h1 className="text-3xl font-bold mb-4">Payment Cancelled</h1>
+          <h2 className="font-bold mb-2" style={{ fontSize: '16px' }}>
+            Payment Cancelled
+          </h2>
 
-        <p className="text-gray-600 dark:text-gray-400 mb-8">
-          Your payment was cancelled. No charges were made to your account.
-        </p>
+          <p style={{ fontSize: '11px' }} className="mb-6">
+            Your payment was cancelled. No charges were made to your account.
+          </p>
 
-        <div className="space-y-3">
-          <button
-            onClick={() => router.push('/billing')}
-            className="w-full px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition"
-          >
-            Try Again
-          </button>
+          <div className="space-y-2">
+            <button
+              onClick={() => router.push('/billing')}
+              className="aol-button aol-button-primary w-full"
+            >
+              Try Again
+            </button>
 
-          <button
-            onClick={() => router.push('/dashboard')}
-            className="w-full px-6 py-3 bg-gray-200 dark:bg-gray-700 rounded-lg hover:bg-gray-300 dark:hover:bg-gray-600 transition"
-          >
-            Go to Dashboard
-          </button>
+            <button
+              onClick={() => router.push('/dashboard')}
+              className="aol-button w-full"
+            >
+              Go to Dashboard
+            </button>
+          </div>
         </div>
-
-        <p className="text-sm text-gray-500 dark:text-gray-400 mt-6">
-          Need help? Contact support@yourdomain.com
-        </p>
       </div>
     </div>
   )

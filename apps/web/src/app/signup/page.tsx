@@ -23,42 +23,66 @@ export default function SignupPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800 p-4">
+    <div className="min-h-screen flex items-center justify-center p-4">
       <div className="w-full max-w-md">
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-xl p-8">
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold mb-2">Create Account</h1>
-            <p className="text-gray-600 dark:text-gray-400">
-              Get started with your free account
-            </p>
-          </div>
-
-          <Auth
-            supabaseClient={supabase}
-            appearance={{
-              theme: ThemeSupa,
-              variables: {
-                default: {
-                  colors: {
-                    brand: '#2563eb',
-                    brandAccent: '#1d4ed8',
-                  },
-                },
-              },
-            }}
-            providers={[]}
-            redirectTo={`${window.location.origin}/auth/callback`}
-            view="sign_up"
-            showLinks={false}
-          />
+        {/* AppLayer AI Logo */}
+        <div className="text-center mb-4">
+          <div className="aol-logo mb-1">AppLayer AI</div>
+          <div className="aol-tagline">API Authentication Platform</div>
         </div>
 
-        <p className="text-center mt-4 text-sm text-gray-600 dark:text-gray-400">
-          Already have an account?{' '}
-          <a href="/login" className="text-blue-600 hover:text-blue-700 font-medium">
-            Sign in
-          </a>
-        </p>
+        {/* Sign Up Window */}
+        <div className="aol-window mb-3">
+          <div className="aol-title-bar">
+            Create Your AppLayer AI Account
+          </div>
+          <div className="p-6">
+            <div className="text-center mb-4">
+              <h2 className="text-lg font-bold mb-1">
+                Join AppLayer AI Today!
+              </h2>
+              <p style={{ fontSize: '11px' }}>
+                Get started with $10 free
+              </p>
+            </div>
+
+            <div className="aol-mail-notice mb-4">
+              ✉️ You&apos;ve Got $10 Free!
+            </div>
+
+            <Auth
+              supabaseClient={supabase}
+              appearance={{
+                theme: ThemeSupa,
+                variables: {
+                  default: {
+                    colors: {
+                      brand: '#0066CC',
+                      brandAccent: '#003D7A',
+                    },
+                  },
+                },
+                className: {
+                  button: 'aol-button aol-button-primary',
+                  input: 'aol-input',
+                },
+              }}
+              providers={[]}
+              redirectTo={typeof window !== 'undefined' ? `${window.location.origin}/auth/callback` : '/auth/callback'}
+              view="sign_up"
+              showLinks={false}
+            />
+          </div>
+        </div>
+
+        <div className="text-center">
+          <p style={{ fontSize: '11px', color: '#000' }}>
+            Already have an account?{' '}
+            <a href="/login" className="aol-link">
+              Sign in here!
+            </a>
+          </p>
+        </div>
       </div>
     </div>
   )

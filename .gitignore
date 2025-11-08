@@ -40,3 +40,6 @@ pnpm-debug.log*
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Desktop Auth Test Tokens
+auth_tokens_*.json

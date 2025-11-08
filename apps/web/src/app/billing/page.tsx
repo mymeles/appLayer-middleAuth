@@ -7,28 +7,30 @@ import { supabase } from '@/lib/supabase'
 
 interface CreditTransaction {
   id: string
-  amount: number
+  amount_usd?: string | number
+  amount?: number
   type: string
   description: string | null
   created_at: string
 }
 
 const QUICK_AMOUNTS = [
-  { amount: 10, credits: 1000, label: '$10', bonus: 0 },
-  { amount: 25, credits: 2500, label: '$25', bonus: 0 },
-  { amount: 50, credits: 5000, label: '$50', bonus: 500, popular: true },
-  { amount: 100, credits: 10000, label: '$100', bonus: 1500 },
-  { amount: 250, credits: 25000, label: '$250', bonus: 5000 },
+  { amount: 10, label: '$10' },
+  { amount: 25, label: '$25' },
+  { amount: 50, label: '$50', popular: true },
+  { amount: 100, label: '$100' },
+  { amount: 250, label: '$250' },
 ]
 
 export default function BillingPage() {
   const { user, loading } = useAuth()
   const router = useRouter()
-  const [credits, setCredits] = useState<number>(0)
+  const [balance, setBalance] = useState<number>(0)
   const [transactions, setTransactions] = useState<CreditTransaction[]>([])
   const [dataLoading, setDataLoading] = useState(true)
   const [customAmount, setCustomAmount] = useState('')
   const [processing, setProcessing] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
 
   useEffect(() => {
     if (!loading && !user) {
@@ -40,20 +42,21 @@ export default function BillingPage() {
     if (user) {
       loadData()
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user])
 
   const loadData = async () => {
     setDataLoading(true)
 
-    // Load credits
-    const { data: creditsData } = await supabase
-      .from('usage_credits')
-      .select('credits')
+    // Load balance
+    const { data: balanceData } = await supabase
+      .from('account_balance')
+      .select('balance_usd')
       .eq('user_id', user!.id)
       .single()
 
-    if (creditsData) {
-      setCredits(creditsData.credits)
+    if (balanceData) {
+      setBalance(balanceData.balance_usd)
     }
 
     // Load transactions
@@ -128,182 +131,177 @@ export default function BillingPage() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Loading...</p>
+          <p className="mt-4">Loading...</p>
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-gray-100 dark:from-gray-900 dark:to-gray-800">
+    <div className="min-h-screen">
       {/* Navigation */}
-      <nav className="bg-white dark:bg-gray-800 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-4">
+      <nav className="aol-nav">
+        <div className="max-w-7xl mx-auto px-2">
+          <div className="flex justify-between items-center" style={{ height: '32px' }}>
+            <div className="flex items-center gap-2">
               <button
                 onClick={() => router.push('/dashboard')}
-                className="text-gray-600 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
+                className="aol-button"
+                style={{ padding: '2px 8px' }}
               >
                 ← Back
               </button>
-              <h1 className="text-xl font-bold">Credits & Billing</h1>
+              <span style={{ fontSize: '12px', fontWeight: 'bold' }}>Credits & Billing</span>
             </div>
           </div>
         </div>
       </nav>
 
       {/* Main Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-4 py-4">
         {/* Current Balance */}
-        <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-lg shadow-lg p-8 text-white mb-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-blue-100 text-sm mb-2">Current Balance</p>
-              <h2 className="text-5xl font-bold">
-                {dataLoading ? '...' : credits.toLocaleString()}
-              </h2>
-              <p className="text-blue-100 mt-2">API credits</p>
+        <div className="aol-window mb-4">
+          <div className="aol-title-bar">Current Balance</div>
+          <div className="p-6" style={{ background: 'var(--aol-teal)', color: 'white' }}>
+            <div className="flex items-center justify-between">
+              <div>
+                <p style={{ fontSize: '10px', marginBottom: '4px' }}>Available Balance</p>
+                <h2 className="text-5xl font-bold">
+                  {dataLoading ? '...' : `$${balance.toFixed(2)}`}
+                </h2>
+                <p style={{ fontSize: '10px', marginTop: '4px' }}>USD</p>
+              </div>
+              <div className="flex flex-col items-center gap-2">
+                <div className="text-6xl">💳</div>
+                <button
+                  onClick={() => loadData()}
+                  disabled={refreshing || dataLoading}
+                  className="aol-button aol-button-small"
+                  style={{ fontSize: '9px', padding: '2px 6px' }}
+                >
+                  {refreshing ? '⟳' : '↻'} Refresh
+                </button>
+              </div>
             </div>
-            <div className="text-6xl">💳</div>
           </div>
         </div>
 
         {/* Quick Top-Up */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 mb-6">
-          <h3 className="text-xl font-semibold mb-4">Quick Top-Up</h3>
-          <p className="text-gray-600 dark:text-gray-400 mb-6">
-            $1 = 100 credits • Instant delivery
-          </p>
+        <div className="aol-window mb-4">
+          <div className="aol-title-bar">Quick Top-Up</div>
+          <div className="p-4" style={{ background: 'white' }}>
+            <p className="mb-3" style={{ fontSize: '11px' }}>
+              Add funds to your account • Instant delivery
+            </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-6">
-            {QUICK_AMOUNTS.map((option) => (
-              <button
-                key={option.amount}
-                onClick={() => handleTopUp(option.amount)}
-                disabled={processing}
-                className={`relative p-6 border-2 rounded-lg hover:border-blue-500 hover:shadow-lg transition disabled:opacity-50 ${
-                  option.popular
-                    ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/20'
-                    : 'border-gray-200 dark:border-gray-700'
-                }`}
-              >
-                {option.popular && (
-                  <span className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-blue-600 text-white text-xs px-3 py-1 rounded-full">
-                    Popular
-                  </span>
-                )}
-                <div className="text-center">
-                  <div className="text-2xl font-bold mb-2">{option.label}</div>
-                  <div className="text-sm text-gray-600 dark:text-gray-400 mb-1">
-                    {option.credits.toLocaleString()} credits
-                  </div>
-                  {option.bonus > 0 && (
-                    <div className="text-xs text-green-600 dark:text-green-400 font-medium">
-                      +{option.bonus.toLocaleString()} bonus
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mb-4">
+              {QUICK_AMOUNTS.map((option) => (
+                <button
+                  key={option.amount}
+                  onClick={() => handleTopUp(option.amount)}
+                  disabled={processing}
+                  className="aol-panel relative cursor-pointer hover:bg-gray-100"
+                  style={{
+                    padding: '12px',
+                    background: option.popular ? '#E0E0E0' : 'white'
+                  }}
+                >
+                  {option.popular && (
+                    <div className="absolute -top-2 left-1/2 transform -translate-x-1/2 bg-black text-white px-2 py-1" style={{ fontSize: '9px', fontWeight: 'bold' }}>
+                      POPULAR
                     </div>
                   )}
-                </div>
-              </button>
-            ))}
-          </div>
-
-          {/* Custom Amount */}
-          <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
-            <h4 className="font-semibold mb-3">Custom Amount</h4>
-            <div className="flex gap-3">
-              <div className="flex-1 relative">
-                <span className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-500">
-                  $
-                </span>
-                <input
-                  type="number"
-                  min="10"
-                  max="10000"
-                  value={customAmount}
-                  onChange={(e) => setCustomAmount(e.target.value)}
-                  placeholder="Enter amount (10-10,000)"
-                  className="w-full pl-8 pr-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 focus:ring-2 focus:ring-blue-500"
-                  disabled={processing}
-                />
-              </div>
-              <button
-                onClick={handleCustomTopUp}
-                disabled={processing || !customAmount}
-                className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition disabled:opacity-50"
-              >
-                {processing ? 'Processing...' : 'Add Credits'}
-              </button>
+                  <div className="text-center">
+                    <div className="font-bold" style={{ fontSize: '18px' }}>{option.label}</div>
+                  </div>
+                </button>
+              ))}
             </div>
-            <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">
-              You'll receive {customAmount ? (parseInt(customAmount) * 100).toLocaleString() : '0'}{' '}
-              credits
-            </p>
+
+            {/* Custom Amount */}
+            <div className="aol-separator"></div>
+            <div className="pt-3">
+              <h4 className="font-bold mb-2" style={{ fontSize: '11px' }}>Custom Amount</h4>
+              <div className="flex gap-2">
+                <div className="flex-1 relative">
+                  <span className="absolute left-2 top-1/2 transform -translate-y-1/2" style={{ fontSize: '11px' }}>
+                    $
+                  </span>
+                  <input
+                    type="number"
+                    min="10"
+                    max="10000"
+                    value={customAmount}
+                    onChange={(e) => setCustomAmount(e.target.value)}
+                    placeholder="Enter amount (10-10,000)"
+                    className="aol-input w-full pl-4"
+                    disabled={processing}
+                  />
+                </div>
+                <button
+                  onClick={handleCustomTopUp}
+                  disabled={processing || !customAmount}
+                  className="aol-button aol-button-primary"
+                >
+                  {processing ? 'Processing...' : 'Add Funds'}
+                </button>
+              </div>
+              <p style={{ fontSize: '10px' }} className="mt-1">
+                {customAmount && `Add $${parseInt(customAmount).toFixed(2)} to your balance`}
+              </p>
+            </div>
           </div>
         </div>
 
         {/* Transaction History */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6">
-          <h3 className="text-xl font-semibold mb-4">Transaction History</h3>
-
-          {dataLoading ? (
-            <div className="text-center py-8">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
-            </div>
-          ) : transactions.length === 0 ? (
-            <div className="text-center py-8 text-gray-500">
-              No transactions yet
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b border-gray-200 dark:border-gray-700">
-                    <th className="text-left py-3 px-4">Date</th>
-                    <th className="text-left py-3 px-4">Description</th>
-                    <th className="text-left py-3 px-4">Type</th>
-                    <th className="text-right py-3 px-4">Amount</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {transactions.map((tx) => (
-                    <tr
-                      key={tx.id}
-                      className="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/50"
-                    >
-                      <td className="py-3 px-4 text-sm">
-                        {new Date(tx.created_at).toLocaleDateString()}
-                      </td>
-                      <td className="py-3 px-4 text-sm">{tx.description}</td>
-                      <td className="py-3 px-4">
-                        <span
-                          className={`inline-block px-2 py-1 text-xs rounded-full ${
-                            tx.type === 'top_up'
-                              ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-300'
-                              : tx.type === 'usage'
-                              ? 'bg-blue-100 dark:bg-blue-900/30 text-blue-800 dark:text-blue-300'
-                              : 'bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-300'
-                          }`}
-                        >
-                          {tx.type}
-                        </span>
-                      </td>
-                      <td
-                        className={`py-3 px-4 text-sm text-right font-medium ${
-                          tx.amount > 0
-                            ? 'text-green-600 dark:text-green-400'
-                            : 'text-red-600 dark:text-red-400'
-                        }`}
-                      >
-                        {tx.amount > 0 ? '+' : ''}
-                        {tx.amount.toLocaleString()}
-                      </td>
+        <div className="aol-window">
+          <div className="aol-title-bar">Transaction History</div>
+          <div className="p-4" style={{ background: 'white' }}>
+            {dataLoading ? (
+              <div className="text-center py-8">
+                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto"></div>
+              </div>
+            ) : transactions.length === 0 ? (
+              <div className="text-center py-8" style={{ fontSize: '11px' }}>
+                No transactions yet
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                  <thead>
+                    <tr>
+                      <th className="text-left py-2 px-2">Date</th>
+                      <th className="text-left py-2 px-2">Description</th>
+                      <th className="text-left py-2 px-2">Type</th>
+                      <th className="text-right py-2 px-2">Amount</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+                  </thead>
+                  <tbody>
+                    {transactions.map((tx) => {
+                      const amt = Number((tx as any).amount_usd ?? (tx as any).amount ?? 0);
+                      return (
+                        <tr key={tx.id}>
+                          <td className="py-2 px-2">
+                            {new Date(tx.created_at).toLocaleDateString()}
+                          </td>
+                          <td className="py-2 px-2">{tx.description}</td>
+                          <td className="py-2 px-2">
+                            <span className={tx.type === 'top_up' ? 'aol-badge aol-badge-online' : 'aol-badge'}>
+                              {tx.type}
+                            </span>
+                          </td>
+                          <td className="py-2 px-2 text-right font-bold" style={{ color: amt > 0 ? '#008000' : '#800000' }}>
+                            {amt > 0 ? '+' : ''}
+                            {amt.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     </div>
