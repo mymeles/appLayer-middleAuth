@@ -110,19 +110,28 @@ export async function syncLiteLLMBudget(userId: string): Promise<void> {
 
 /**
  * Store a user's LiteLLM key token in the database
- * 
+ *
  * Call this after creating a new LiteLLM virtual key
- * 
+ *
  * @param userId - The user's ID
  * @param litellmKey - The LiteLLM key token (sk-...)
  */
 export async function storeLiteLLMKey(userId: string, litellmKey: string): Promise<void> {
   const supabase = createServiceClient()
 
+  // Use upsert to handle both new and existing profiles
   const { error } = await supabase
     .from('profiles')
-    .update({ litellm_key: litellmKey })
-    .eq('user_id', userId)
+    .upsert(
+      {
+        user_id: userId,
+        litellm_key: litellmKey
+      },
+      {
+        onConflict: 'user_id',
+        ignoreDuplicates: false
+      }
+    )
 
   if (error) {
     console.error(`Failed to store LiteLLM key for user ${userId}:`, error)
