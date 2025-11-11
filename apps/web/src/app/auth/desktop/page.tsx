@@ -1,13 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback, Suspense } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Auth } from '@supabase/auth-ui-react'
 import { ThemeSupa } from '@supabase/auth-ui-shared'
 import { supabase } from '@/lib/supabase'
 import { useAuth } from '@/contexts/AuthContext'
 
-export default function DesktopAuthPage() {
+function DesktopAuthPageContent() {
   const { user, session } = useAuth()
   const router = useRouter()
   const searchParams = useSearchParams()
@@ -22,14 +22,7 @@ export default function DesktopAuthPage() {
   // Check if this is a localhost callback (for testing)
   const isLocalhost = returnUrl.startsWith('http://localhost') || returnUrl.startsWith('http://127.0.0.1')
 
-  useEffect(() => {
-    // If user is already authenticated, redirect to desktop app
-    if (user && session) {
-      handleDesktopRedirect()
-    }
-  }, [user, session])
-
-  const handleDesktopRedirect = async () => {
+  const handleDesktopRedirect = useCallback(async () => {
     if (!session) return
 
     setRedirecting(true)
@@ -81,7 +74,14 @@ export default function DesktopAuthPage() {
       setError('Failed to redirect to desktop app. Please try again.')
       setRedirecting(false)
     }
-  }
+  }, [session, state, liteLLMKey, returnUrl, isLocalhost])
+
+  useEffect(() => {
+    // If user is already authenticated, redirect to desktop app
+    if (user && session) {
+      handleDesktopRedirect()
+    }
+  }, [user, session, handleDesktopRedirect])
 
   if (redirecting) {
     return (
@@ -217,5 +217,20 @@ export default function DesktopAuthPage() {
         </div>
       </div>
     </div>
+  )
+}
+
+export default function DesktopAuthPage() {
+  return (
+    <Suspense fallback={
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto"></div>
+          <p className="mt-4 text-gray-600">Loading...</p>
+        </div>
+      </div>
+    }>
+      <DesktopAuthPageContent />
+    </Suspense>
   )
 }

@@ -191,10 +191,10 @@ Railway will use these files for deployment:
   "$schema": "https://railway.app/railway.schema.json",
   "build": {
     "builder": "NIXPACKS",
-    "buildCommand": "pnpm install && pnpm build:web"
+    "buildCommand": "npm install && npm run build:web"
   },
   "deploy": {
-    "startCommand": "pnpm start:web",
+    "startCommand": "npm run start:web",
     "restartPolicyType": "ON_FAILURE",
     "restartPolicyMaxRetries": 10
   }
@@ -204,16 +204,16 @@ Railway will use these files for deployment:
 ### `nixpacks.toml`
 ```toml
 [phases.setup]
-nixPkgs = ["nodejs_20", "pnpm"]
+nixPkgs = ["nodejs_20"]
 
 [phases.install]
-cmds = ["pnpm install --frozen-lockfile"]
+cmds = ["npm ci"]
 
 [phases.build]
-cmds = ["pnpm build:web"]
+cmds = ["npm run build:web"]
 
 [start]
-cmd = "pnpm start:web"
+cmd = "npm run start:web"
 ```
 
 ---
@@ -284,12 +284,12 @@ railway logs
 
 ### Build Fails
 
-**Issue**: `pnpm: command not found`
+**Issue**: `npm: command not found`
 
-**Solution**: Make sure `nixpacks.toml` includes pnpm:
+**Solution**: Make sure `nixpacks.toml` includes nodejs:
 ```toml
 [phases.setup]
-nixPkgs = ["nodejs_20", "pnpm"]
+nixPkgs = ["nodejs_20"]
 ```
 
 ---

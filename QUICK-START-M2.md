@@ -18,7 +18,7 @@
 
 | Step | What | Where | Time |
 |------|------|-------|------|
-| 1 | Install dependencies | Terminal: `pnpm install` | 2 min |
+| 1 | Install dependencies | Terminal: `npm install` | 2 min |
 | 2 | Install Supabase CLI | Terminal: `npm install -g supabase` | 1 min |
 | 3 | Create Supabase project | Browser: https://app.supabase.com | 5 min |
 | 4 | Get API credentials | Supabase Dashboard → Settings → API | 1 min |
@@ -39,7 +39,7 @@
 ### One-Time Setup
 ```bash
 # 1. Install dependencies
-pnpm install
+npm install
 
 # 2. Install Supabase CLI
 npm install -g supabase
@@ -66,7 +66,7 @@ supabase login
 ### Daily Development
 ```bash
 # Start dev server
-pnpm dev:web
+npm run dev:web
 
 # View logs
 supabase status
@@ -183,7 +183,7 @@ After running `./scripts/verify-setup.sh`, you should see:
 
 **In Terminal:**
 ```bash
-pnpm dev:web
+npm run dev:web
 # Should start without errors
 ```
 
@@ -231,7 +231,7 @@ supabase status
 
 You're done with Milestone 2 when:
 
-1. ✅ `pnpm dev:web` starts without errors
+1. ✅ `npm run dev:web` starts without errors
 2. ✅ http://localhost:3000 loads
 3. ✅ Supabase Dashboard shows 3 tables
 4. ✅ `./scripts/verify-setup.sh` passes all checks

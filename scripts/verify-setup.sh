@@ -55,14 +55,13 @@ fi
 
 echo ""
 
-# Check PNPM
-echo "Checking PNPM..."
-if command -v pnpm &> /dev/null; then
-    PNPM_VERSION=$(pnpm --version)
-    echo -e "${GREEN}✓ PNPM installed${NC} (v$PNPM_VERSION)"
+# Check npm
+echo "Checking npm..."
+if command -v npm &> /dev/null; then
+    NPM_VERSION=$(npm --version)
+    echo -e "${GREEN}✓ npm installed${NC} (v$NPM_VERSION)"
 else
-    echo -e "${RED}✗ PNPM not installed${NC}"
-    echo "  Install: npm install -g pnpm"
+    echo -e "${RED}✗ npm not installed${NC}"
 fi
 
 echo ""
@@ -73,14 +72,7 @@ if [ -d "node_modules" ]; then
     echo -e "${GREEN}✓ Root dependencies installed${NC}"
 else
     echo -e "${YELLOW}⚠ Root dependencies not installed${NC}"
-    echo "  Run: pnpm install"
-fi
-
-if [ -d "apps/web/node_modules" ]; then
-    echo -e "${GREEN}✓ Web app dependencies installed${NC}"
-else
-    echo -e "${YELLOW}⚠ Web app dependencies not installed${NC}"
-    echo "  Run: pnpm install"
+    echo "  Run: npm install"
 fi
 
 echo ""
@@ -124,6 +116,6 @@ echo "Verification Complete"
 echo "======================================"
 echo ""
 echo "If all checks passed, you're ready to:"
-echo "  1. Start development: ${GREEN}pnpm dev:web${NC}"
+echo "  1. Start development: ${GREEN}npm run dev:web${NC}"
 echo "  2. Continue to Milestone 3 (Stripe setup)"
 echo ""

@@ -1,12 +1,11 @@
 [phases.setup]
-nixPkgs = ["nodejs_20", "pnpm"]
+nixPkgs = ["nodejs_22"]
 
 [phases.install]
-cmds = ["pnpm install --frozen-lockfile"]
+cmds = ["npm ci"]
 
 [phases.build]
-cmds = ["pnpm build:web"]
+cmds = ["npm run build:web"]
 
 [start]
-cmd = "pnpm start:web"
-
+cmd = "npm run start:web"

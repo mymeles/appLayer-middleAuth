@@ -169,8 +169,8 @@ railway variables delete KEY
 
 ## 🐛 Troubleshooting
 
-### Build fails with "pnpm not found"
-✅ Already fixed! `nixpacks.toml` includes pnpm.
+### Build fails with "npm not found"
+✅ Already fixed! `nixpacks.toml` includes nodejs.
 
 ### "Module not found" errors
 ```bash

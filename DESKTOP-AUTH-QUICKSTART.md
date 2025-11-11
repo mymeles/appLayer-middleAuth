@@ -7,7 +7,7 @@ Test the desktop authentication flow in **under 2 minutes** without building a d
 ### 1. Start Your Web App
 
 ```bash
-pnpm dev:web
+npm run dev:web
 ```
 
 ### 2. Run the Test Script

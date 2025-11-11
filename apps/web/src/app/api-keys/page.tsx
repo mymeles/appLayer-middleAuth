@@ -129,7 +129,7 @@ export default function APIKeysPage() {
               <h3 className="font-bold mb-2" style={{ fontSize: '14px' }}>Your API Key is Being Provisioned</h3>
               <p className="mb-4" style={{ fontSize: '11px' }}>
                 Your LiteLLM API key was automatically created when you signed in.
-                Refresh this page if you don't see it yet.
+                Refresh this page if you don&apos;t see it yet.
               </p>
               <button
                 onClick={() => window.location.reload()}

@@ -3,19 +3,27 @@
   "version": "0.1.0",
   "private": true,
   "description": "Supabase + Stripe Web Auth for Dayad Desktop",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
-    "dev:web": "pnpm --filter web dev",
-    "build:web": "pnpm --filter web build",
-    "start:web": "pnpm --filter web start",
-    "lint": "pnpm --filter web lint",
+    "nx": "nx",
+    "dev:web": "nx run web:dev",
+    "build:web": "nx run web:build",
+    "start:web": "nx run web:start",
+    "lint": "nx run web:lint",
     "setup:env": "./scripts/setup-env.sh",
     "setup:link": "./scripts/link-supabase.sh",
     "setup:migrate": "./scripts/run-migrations.sh",
     "setup:verify": "./scripts/verify-setup.sh",
-    "setup:all": "pnpm install && ./scripts/setup-env.sh && echo '\n⚠️  Now edit .env files with your credentials, then run: pnpm setup:link'"
+    "setup:all": "npm install && ./scripts/setup-env.sh && echo '\n⚠️  Now edit .env files with your credentials, then run: npm run setup:link'"
   },
-  "packageManager": "pnpm@8.0.0",
+  "packageManager": "npm@11.6.2",
   "engines": {
     "node": ">=18.0.0"
+  },
+  "devDependencies": {
+    "nx": "22.0.3"
   }
 }

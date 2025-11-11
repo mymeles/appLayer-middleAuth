@@ -24,7 +24,7 @@ middle_auth/
 ├── packages/
 │   └── shared/                # Shared types and utilities (future)
 ├── .env.example               # Environment variables template
-└── pnpm-workspace.yaml        # PNPM workspace configuration
+└── package.json               # npm workspace configuration
 ```
 
 ## LiteLLM Gateway (Option 1)
@@ -36,7 +36,7 @@ The dashboard now auto-provisions LiteLLM virtual keys per user. During the desk
 ### What Was Implemented
 
 1. **Project Scaffolding**
-   - ✅ PNPM workspace setup
+   - ✅ npm workspace setup
    - ✅ Next.js 15 application with TypeScript
    - ✅ Tailwind CSS configuration
    - ✅ Project folder structure
@@ -303,7 +303,7 @@ The dashboard now auto-provisions LiteLLM virtual keys per user. During the desk
 
 ### Prerequisites
 - Node.js 18+
-- PNPM 8+
+- npm 11+
 - Supabase account
 - Stripe account
 
@@ -311,7 +311,7 @@ The dashboard now auto-provisions LiteLLM virtual keys per user. During the desk
 
 1. **Install dependencies:**
    ```bash
-   pnpm install
+   npm install
    ```
 
 2. **Set up environment variables:**
@@ -329,7 +329,7 @@ The dashboard now auto-provisions LiteLLM virtual keys per user. During the desk
 
 4. **Start development server:**
    ```bash
-   pnpm dev:web
+   npm run dev:web
    ```
 
 5. **Start Stripe webhook listener (separate terminal):**

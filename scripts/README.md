@@ -16,7 +16,7 @@ Automated helper scripts for Milestone 2 setup.
 ```bash
 ./scripts/setup-env.sh
 # or
-pnpm setup:env
+npm run setup:env
 ```
 
 **After running:** You need to manually edit `.env` and `apps/web/.env.local` with your actual Supabase credentials.
@@ -35,7 +35,7 @@ pnpm setup:env
 ```bash
 ./scripts/link-supabase.sh
 # or
-pnpm setup:link
+npm run setup:link
 ```
 
 **Requires:**
@@ -58,7 +58,7 @@ pnpm setup:link
 ```bash
 ./scripts/run-migrations.sh
 # or
-pnpm setup:migrate
+npm run setup:migrate
 ```
 
 **Requires:**
@@ -78,7 +78,7 @@ pnpm setup:migrate
 **What it does:**
 - ✓ Checks if environment files exist
 - ✓ Checks if Supabase CLI is installed
-- ✓ Checks if Node.js and PNPM are installed
+- ✓ Checks if Node.js and npm are installed
 - ✓ Checks if dependencies are installed
 - ✓ Checks if environment variables are configured
 - ✓ Checks if logged in to Supabase
@@ -88,7 +88,7 @@ pnpm setup:migrate
 ```bash
 ./scripts/verify-setup.sh
 # or
-pnpm setup:verify
+npm run setup:verify
 ```
 
 **Exit codes:**
@@ -103,13 +103,13 @@ Run all setup steps in order:
 
 ```bash
 # 1. Install dependencies
-pnpm install
+npm install
 
 # 2. Install Supabase CLI
 npm install -g supabase
 
 # 3. Create environment files
-pnpm setup:env
+npm run setup:env
 
 # 4. Edit .env and apps/web/.env.local with your Supabase credentials
 # (Manual step - use your editor)
@@ -118,27 +118,27 @@ pnpm setup:env
 supabase login
 
 # 6. Link to your project
-pnpm setup:link
+npm run setup:link
 
 # 7. Run migrations
-pnpm setup:migrate
+npm run setup:migrate
 
 # 8. Verify everything
-pnpm setup:verify
+npm run setup:verify
 ```
 
 ---
 
 ## NPM Script Aliases
 
-For convenience, these scripts can also be run via npm/pnpm:
+For convenience, these scripts can also be run via npm:
 
 | Script | NPM Alias |
 |--------|-----------|
-| `./scripts/setup-env.sh` | `pnpm setup:env` |
-| `./scripts/link-supabase.sh` | `pnpm setup:link` |
-| `./scripts/run-migrations.sh` | `pnpm setup:migrate` |
-| `./scripts/verify-setup.sh` | `pnpm setup:verify` |
+| `./scripts/setup-env.sh` | `npm run setup:env` |
+| `./scripts/link-supabase.sh` | `npm run setup:link` |
+| `./scripts/run-migrations.sh` | `npm run setup:migrate` |
+| `./scripts/verify-setup.sh` | `npm run setup:verify` |
 
 ---
 
@@ -158,7 +158,7 @@ npm install -g supabase
 ### "Project not linked"
 ```bash
 # Run the link script
-pnpm setup:link
+npm run setup:link
 ```
 
 ### Migration fails
@@ -170,7 +170,7 @@ supabase login
 supabase status
 
 # Re-run migration
-pnpm setup:migrate
+npm run setup:migrate
 ```
 
 ---
@@ -234,6 +234,6 @@ To modify these scripts:
 
 If you encounter issues:
 
-1. Run `pnpm setup:verify` to see what's wrong
+1. Run `npm run setup:verify` to see what's wrong
 2. Check **MILESTONE-2.md** for detailed troubleshooting
 3. Review the script output for error messages

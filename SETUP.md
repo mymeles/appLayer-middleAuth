@@ -22,7 +22,7 @@ middle_auth/
 
 ```bash
 cd /Users/mela/middle_auth
-pnpm install
+npm install
 ```
 
 ### 2. Set Up Supabase
@@ -93,7 +93,7 @@ You can skip this until Milestone 3, but if you want to set it up now:
 
 ```bash
 cd /Users/mela/middle_auth
-pnpm dev:web
+npm run dev:web
 ```
 
 Visit http://localhost:3000
@@ -120,16 +120,16 @@ You should see a welcome page with "Sign In" and "Dashboard" buttons (they won't
 
 ```bash
 # Install dependencies
-pnpm install
+npm install
 
 # Start dev server
-pnpm dev:web
+npm run dev:web
 
 # Build for production
-pnpm build:web
+npm run build:web
 
 # Run linter
-pnpm lint
+npm run lint
 
 # Supabase commands
 supabase status
@@ -143,7 +143,7 @@ supabase functions deploy create-checkout
 ### "Module not found" errors
 ```bash
 rm -rf node_modules apps/web/node_modules
-pnpm install
+npm install
 ```
 
 ### Database migration errors
@@ -159,7 +159,7 @@ supabase db reset
 ```bash
 cd apps/web
 rm -rf .next
-pnpm dev
+npm run dev
 ```
 
 ## Resources
