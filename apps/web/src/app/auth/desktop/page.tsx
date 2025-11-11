@@ -16,6 +16,7 @@ export default function DesktopAuthPage() {
 
   // Get the state parameter from URL (used to prevent CSRF)
   const state = searchParams.get('state')
+  const liteLLMKey = searchParams.get('litellm_key')
   const returnUrl = searchParams.get('return_url') || 'dayad://auth/callback'
 
   // Check if this is a localhost callback (for testing)
@@ -55,6 +56,9 @@ export default function DesktopAuthPage() {
       // Add state if provided (for CSRF protection)
       if (state) {
         params.append('state', state)
+      }
+      if (liteLLMKey) {
+        params.append('litellm_key', liteLLMKey)
       }
 
       const desktopUrl = `${returnUrl}?${params.toString()}`
@@ -153,6 +157,11 @@ export default function DesktopAuthPage() {
           <p style={{ fontSize: '10px' }} className="font-bold text-center">
             🖥️ Authenticating for Dayad Desktop
           </p>
+          {liteLLMKey && (
+            <p style={{ fontSize: '10px' }} className="text-center mt-1">
+              🔒 A secure gateway key was provisioned for your desktop app.
+            </p>
+          )}
         </div>
 
         {/* Auth Window */}
@@ -210,4 +219,3 @@ export default function DesktopAuthPage() {
     </div>
   )
 }
-

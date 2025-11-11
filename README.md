@@ -27,6 +27,10 @@ middle_auth/
 └── pnpm-workspace.yaml        # PNPM workspace configuration
 ```
 
+## LiteLLM Gateway (Option 1)
+
+The dashboard now auto-provisions LiteLLM virtual keys per user. During the desktop auth callback we mint a key if one doesn’t exist, hash + store it in Supabase, and hand the plaintext to Dayad Desktop exactly once. Configure `LITELLM_API_BASE_URL` / `LITELLM_ADMIN_KEY` in `.env` and refer to `LITELLM-SETUP.md` for full deployment notes (including manual rotation via the **API Keys** page).
+
 ## ✅ Milestone 1 - COMPLETED
 
 ### What Was Implemented

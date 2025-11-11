@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.208.0/http/server.ts';
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import Stripe from 'https://esm.sh/stripe@16.9.0?target=deno';  // Deno-compatible Stripe lib for webhooks
+import { syncLiteLLMBudget } from '../_shared/litellm-budget-sync.ts';
 
 // Sanitize env values (trim and strip accidental quotes)
 const webhookSecretRaw = Deno.env.get('STRIPE_WEBHOOK_SECRET') ?? '';
@@ -88,6 +89,9 @@ serve(async (req) => {
               throw balanceError;
             }
             console.log(`✅ Successfully added $${amountUsd.toFixed(2)} to user ${userId}`);
+
+            // Sync LiteLLM budget to match new Supabase balance
+            await syncLiteLLMBudget(userId);
           } else {
             console.log('Skipping: userId or amountUsd missing/invalid');
           }

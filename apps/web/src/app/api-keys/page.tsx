@@ -3,17 +3,14 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useAuth } from '@/contexts/AuthContext'
-import { createAPIKey, revokeAPIKey, listAPIKeys, type APIKey } from '@/lib/api-keys'
+import { revokeAPIKey, listAPIKeys, type APIKey } from '@/lib/api-keys'
+import { LITELLM_VIRTUAL_KEY_NAME } from '@/lib/api-key-constants'
 
 export default function APIKeysPage() {
-  const { user, loading } = useAuth()
+  const { user, loading, session } = useAuth()
   const router = useRouter()
   const [apiKeys, setApiKeys] = useState<APIKey[]>([])
   const [dataLoading, setDataLoading] = useState(true)
-  const [showCreateModal, setShowCreateModal] = useState(false)
-  const [keyName, setKeyName] = useState('')
-  const [newKey, setNewKey] = useState<string | null>(null)
-  const [creating, setCreating] = useState(false)
   const [revoking, setRevoking] = useState<string | null>(null)
 
   useEffect(() => {
@@ -35,29 +32,20 @@ export default function APIKeysPage() {
     setDataLoading(false)
   }
 
-  const handleCreateKey = async () => {
-    if (!keyName.trim()) return
+  // Manual key creation disabled - keys are auto-provisioned on login
 
-    setCreating(true)
-    const result = await createAPIKey(keyName)
-    setCreating(false)
-
-    if (result) {
-      setNewKey(result.key)
-      setKeyName('')
-      await loadAPIKeys()
-    } else {
-      alert('Failed to create API key')
+  const handleRevokeKey = async (key: APIKey) => {
+    if (!session?.access_token && key.name === LITELLM_VIRTUAL_KEY_NAME) {
+      alert('Missing session. Please sign in again.')
+      return
     }
-  }
 
-  const handleRevokeKey = async (keyId: string) => {
     if (!confirm('Are you sure you want to revoke this API key? This action cannot be undone.')) {
       return
     }
 
-    setRevoking(keyId)
-    const success = await revokeAPIKey(keyId)
+    setRevoking(key.id)
+    const success = await revokeAPIKey(key, session?.access_token)
     setRevoking(null)
 
     if (success) {
@@ -71,6 +59,10 @@ export default function APIKeysPage() {
     navigator.clipboard.writeText(text)
     alert('Copied to clipboard!')
   }
+
+  const liteLLMKey = apiKeys.find(
+    (key) => key.name === LITELLM_VIRTUAL_KEY_NAME && key.is_active
+  )
 
   if (loading || !user) {
     return (
@@ -99,12 +91,9 @@ export default function APIKeysPage() {
               </button>
               <span style={{ fontSize: '12px', fontWeight: 'bold' }}>API Keys</span>
             </div>
-            <button
-              onClick={() => setShowCreateModal(true)}
-              className="aol-button aol-button-primary"
-            >
-              + Create New Key
-            </button>
+            <div className="aol-badge aol-badge-online" style={{ fontSize: '10px' }}>
+              {liteLLMKey ? '✓ Key Active' : 'Auto-provisioned on login'}
+            </div>
           </div>
         </div>
       </nav>
@@ -112,14 +101,15 @@ export default function APIKeysPage() {
       {/* Main Content */}
       <div className="max-w-7xl mx-auto px-4 py-4">
         {/* Info Banner */}
-        <div className="aol-panel mb-4" style={{ padding: '8px' }}>
+        <div className="aol-panel mb-4" style={{ padding: '8px', background: '#E0F0FF' }}>
           <div className="flex items-start gap-2">
             <span>🔑</span>
             <div>
               <h3 className="font-bold mb-1" style={{ fontSize: '11px' }}>About API Keys</h3>
               <p style={{ fontSize: '10px' }}>
-                API keys allow you to authenticate requests to our API. Keep your keys secure and never share them publicly.
-                Each API call will deduct credits from your account balance.
+                Your LiteLLM API key was <strong>automatically created</strong> when you signed in.
+                This key lets Dayad Desktop call the AI gateway on your behalf.
+                Copy the key and store it securely in your desktop app.
               </p>
             </div>
           </div>
@@ -136,15 +126,16 @@ export default function APIKeysPage() {
             <div className="aol-title-bar">API Keys</div>
             <div className="p-12 text-center" style={{ background: 'white' }}>
               <span className="text-6xl mb-4 block">🔐</span>
-              <h3 className="font-bold mb-2" style={{ fontSize: '14px' }}>No API Keys Yet</h3>
+              <h3 className="font-bold mb-2" style={{ fontSize: '14px' }}>Your API Key is Being Provisioned</h3>
               <p className="mb-4" style={{ fontSize: '11px' }}>
-                Create your first API key to start making requests
+                Your LiteLLM API key was automatically created when you signed in.
+                Refresh this page if you don't see it yet.
               </p>
               <button
-                onClick={() => setShowCreateModal(true)}
+                onClick={() => window.location.reload()}
                 className="aol-button aol-button-primary"
               >
-                Create Your First Key
+                Refresh Page
               </button>
             </div>
           </div>
@@ -157,7 +148,9 @@ export default function APIKeysPage() {
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-2">
-                        {key.is_active ? (
+                        {key.name === LITELLM_VIRTUAL_KEY_NAME ? (
+                          <span className="aol-badge aol-badge-online">LiteLLM</span>
+                        ) : key.is_active ? (
                           <span className="aol-badge aol-badge-online">Active</span>
                         ) : (
                           <span className="aol-badge aol-badge-offline">Revoked</span>
@@ -182,13 +175,13 @@ export default function APIKeysPage() {
                       </div>
                     </div>
 
-                    {key.is_active && (
-                      <button
-                        onClick={() => handleRevokeKey(key.id)}
-                        disabled={revoking === key.id}
-                        className="aol-button ml-4"
-                        style={{ background: '#800000', color: 'white', border: '2px outset #A00000' }}
-                      >
+                        {key.is_active && (
+                          <button
+                            onClick={() => handleRevokeKey(key)}
+                            disabled={revoking === key.id}
+                            className="aol-button ml-4"
+                            style={{ background: '#800000', color: 'white', border: '2px outset #A00000' }}
+                          >
                         {revoking === key.id ? 'Revoking...' : 'Revoke'}
                       </button>
                     )}
@@ -200,88 +193,8 @@ export default function APIKeysPage() {
         )}
       </div>
 
-      {/* Create Modal */}
-      {showCreateModal && (
-        <div className="fixed inset-0 flex items-center justify-center p-4 z-50" style={{ background: 'rgba(0,0,0,0.5)' }}>
-          <div className="aol-window" style={{ maxWidth: '400px', width: '100%' }}>
-            <div className="aol-title-bar">Create New API Key</div>
-            <div className="p-4" style={{ background: 'white' }}>
-              {!newKey ? (
-                <>
-                  <div className="mb-3">
-                    <label className="block font-bold mb-1" style={{ fontSize: '11px' }}>
-                      Key Name
-                    </label>
-                    <input
-                      type="text"
-                      value={keyName}
-                      onChange={(e) => setKeyName(e.target.value)}
-                      placeholder="e.g., Production Key"
-                      className="aol-input w-full"
-                      disabled={creating}
-                    />
-                  </div>
-
-                  <div className="flex gap-2">
-                    <button
-                      onClick={handleCreateKey}
-                      disabled={creating || !keyName.trim()}
-                      className="aol-button aol-button-primary flex-1"
-                    >
-                      {creating ? 'Creating...' : 'Create Key'}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setShowCreateModal(false)
-                        setKeyName('')
-                      }}
-                      disabled={creating}
-                      className="aol-button"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="mb-3 aol-panel" style={{ padding: '8px', background: '#FFFF00' }}>
-                    <p style={{ fontSize: '10px' }} className="font-bold">
-                      ⚠️ Important: Copy your API key now. You won&apos;t be able to see it again!
-                    </p>
-                  </div>
-
-                  <div className="mb-3">
-                    <label className="block font-bold mb-1" style={{ fontSize: '11px' }}>
-                      Your API Key
-                    </label>
-                    <div className="aol-panel" style={{ padding: '8px', fontFamily: 'monospace', fontSize: '10px', wordBreak: 'break-all' }}>
-                      {newKey}
-                    </div>
-                  </div>
-
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => copyToClipboard(newKey)}
-                      className="aol-button aol-button-primary flex-1"
-                    >
-                      Copy to Clipboard
-                    </button>
-                    <button
-                      onClick={() => {
-                        setShowCreateModal(false)
-                        setNewKey(null)
-                      }}
-                      className="aol-button"
-                    >
-                      Done
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Info: Manual key creation disabled */}
+      {/* Keys are now auto-provisioned on login */}
     </div>
   )
 }
