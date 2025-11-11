@@ -125,6 +125,10 @@ site_url = "http://127.0.0.1:3000"
 # Includes desktop app deep link for Dayad Desktop authentication and localhost for testing
 additional_redirect_urls = [
   "https://127.0.0.1:3000",
+  "http://localhost:3000/auth/callback",
+  "http://localhost:3000/auth/desktop/callback",
+  "https://hopeful-nurturing-production.up.railway.app/auth/callback",
+  "https://hopeful-nurturing-production.up.railway.app/auth/desktop/callback",
   "dayad://auth/callback",
   "http://localhost:8888/callback"
 ]
