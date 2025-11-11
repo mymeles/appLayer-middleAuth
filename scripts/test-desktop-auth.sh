@@ -269,11 +269,12 @@ process_callback() {
     local user_id=""
     local email=""
     local state=""
-    
+    local litellm_key=""
+
     while IFS='=' read -r key value; do
         # URL decode the value
         value=$(url_decode "$value")
-        
+
         case "$key" in
             access_token)
                 access_token="$value"
@@ -292,6 +293,9 @@ process_callback() {
                 ;;
             state)
                 state="$value"
+                ;;
+            litellm_key)
+                litellm_key="$value"
                 ;;
         esac
     done <<< "$params"
@@ -331,7 +335,15 @@ process_callback() {
         echo "  $expires_at ($(date -r $expires_at 2>/dev/null || date -d @$expires_at 2>/dev/null || echo 'N/A'))"
         echo ""
     fi
-    
+
+    if [ ! -z "$litellm_key" ]; then
+        echo -e "${CYAN}LiteLLM API Key:${NC}"
+        echo "  ${litellm_key:0:20}...${litellm_key: -10}"
+        echo ""
+        print_success "LiteLLM API key provisioned successfully!"
+        echo ""
+    fi
+
     if [ ! -z "$state" ]; then
         echo -e "${CYAN}State Token:${NC}"
         echo "  $state"
@@ -355,6 +367,7 @@ process_callback() {
   "access_token": "$access_token",
   "refresh_token": "$refresh_token",
   "expires_at": "$expires_at",
+  "litellm_key": "$litellm_key",
   "state": "$state",
   "received_at": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 }
@@ -362,14 +375,79 @@ EOF
     
     print_success "Authentication data saved to: $output_file"
     echo ""
-    
+
+    # Test the LiteLLM API key if provided
+    if [ ! -z "$litellm_key" ]; then
+        test_litellm_key "$litellm_key"
+    fi
+
     # Summary
     echo -e "${GREEN}╔════════════════════════════════════════════════════════════╗${NC}"
     echo -e "${GREEN}║                    Test Successful!                        ║${NC}"
     echo -e "${GREEN}╚════════════════════════════════════════════════════════════╝${NC}"
     echo ""
     print_info "You can now use these tokens in your desktop application."
+    if [ ! -z "$litellm_key" ]; then
+        print_info "Use the LiteLLM API key to make AI model requests."
+    fi
     echo ""
+}
+
+# Test LiteLLM API Key
+test_litellm_key() {
+    local api_key="$1"
+
+    echo -e "${CYAN}╔════════════════════════════════════════════════════════════╗${NC}"
+    echo -e "${CYAN}║              Testing LiteLLM API Key                       ║${NC}"
+    echo -e "${CYAN}╚════════════════════════════════════════════════════════════╝${NC}"
+    echo ""
+
+    print_step "Testing API key with a sample request..."
+    echo ""
+
+    # Get the LiteLLM base URL from env or use default
+    local litellm_url="${LITELLM_API_BASE_URL:-https://litellm-production-e2c6.up.railway.app}"
+
+    # Make a test request to LiteLLM
+    local response=$(curl -s -w "\n%{http_code}" \
+        -X POST "${litellm_url}/v1/chat/completions" \
+        -H "Authorization: Bearer ${api_key}" \
+        -H "Content-Type: application/json" \
+        -d '{
+            "model": "gpt-3.5-turbo",
+            "messages": [{"role": "user", "content": "Say hello!"}],
+            "max_tokens": 10
+        }' 2>/dev/null)
+
+    local http_code=$(echo "$response" | tail -n1)
+    local body=$(echo "$response" | sed '$d')
+
+    if [ "$http_code" = "200" ]; then
+        print_success "API key is valid and working!"
+        echo ""
+        print_info "Response preview:"
+        echo "$body" | head -c 200
+        echo "..."
+        echo ""
+    elif [ "$http_code" = "401" ]; then
+        print_error "API key authentication failed"
+        echo ""
+    elif [ "$http_code" = "403" ]; then
+        print_error "API key does not have permission"
+        echo ""
+    elif [ "$http_code" = "429" ]; then
+        print_warning "Rate limit exceeded or insufficient credits"
+        echo ""
+    else
+        print_warning "API test returned HTTP $http_code"
+        if [ ! -z "$body" ]; then
+            echo ""
+            print_info "Response:"
+            echo "$body" | head -c 200
+            echo "..."
+        fi
+        echo ""
+    fi
 }
 
 # Open browser
