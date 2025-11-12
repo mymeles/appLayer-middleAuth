@@ -143,7 +143,7 @@ export async function storeLiteLLMKey(userId: string, litellmKey: string): Promi
 
 /**
  * Get a user's LiteLLM key token from the database
- * 
+ *
  * @param userId - The user's ID
  * @returns The LiteLLM key token or null if not found
  */
@@ -162,5 +162,55 @@ export async function getLiteLLMKey(userId: string): Promise<string | null> {
   }
 
   return data?.litellm_key || null
+}
+
+/**
+ * Ensure a user has a LiteLLM key and return it
+ *
+ * This function will:
+ * 1. Try to get the existing key from profiles.litellm_key
+ * 2. If not found, check if api_keys record exists (data inconsistency)
+ * 3. Log critical errors if inconsistency is detected
+ *
+ * @param userId - The user's ID
+ * @returns The LiteLLM key token or null if not found and cannot be recovered
+ */
+export async function ensureLiteLLMKey(userId: string): Promise<string | null> {
+  const supabase = createServiceClient()
+
+  // First, try to get the key from profiles
+  const litellmKey = await getLiteLLMKey(userId)
+
+  if (litellmKey) {
+    return litellmKey
+  }
+
+  // Key not found in profiles, check if api_keys record exists
+  const { data: apiKeyData, error: apiKeyError } = await supabase
+    .from('api_keys')
+    .select('id, name')
+    .eq('user_id', userId)
+    .eq('name', 'LiteLLM Virtual Key')
+    .maybeSingle()
+
+  if (apiKeyError) {
+    console.error(`Failed to check api_keys for user ${userId}:`, apiKeyError)
+    return null
+  }
+
+  if (apiKeyData) {
+    // CRITICAL: api_keys record exists but profiles.litellm_key is NULL
+    // This is a data inconsistency that needs manual intervention
+    console.error(`❌ CRITICAL DATA INCONSISTENCY for user ${userId}:`)
+    console.error(`   - api_keys record exists (id: ${apiKeyData.id})`)
+    console.error(`   - profiles.litellm_key is NULL`)
+    console.error(`   - User cannot use desktop app until this is resolved`)
+    console.error(`   - Manual intervention required: Re-provision key or restore from LiteLLM`)
+    return null
+  }
+
+  // No key exists at all - this is expected for users who haven't logged in yet
+  console.log(`ℹ️ No LiteLLM key found for user ${userId} (expected for new users)`)
+  return null
 }
 

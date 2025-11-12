@@ -12,6 +12,10 @@
 
 set -e
 
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+ENV_LOADED=0
+
 # Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -21,7 +25,7 @@ CYAN='\033[0;36m'
 NC='\033[0m' # No Color
 
 # Configuration
-AUTH_URL="${AUTH_URL:-http://localhost:3000/auth/desktop}"
+AUTH_URL="${AUTH_URL:-https://hopeful-nurturing-production.up.railway.app/auth/desktop}"
 CALLBACK_PORT="${CALLBACK_PORT:-8888}"
 STATE_TOKEN=""
 
@@ -96,6 +100,58 @@ url_decode() {
     printf '%b' "${url_encoded//%/\\x}"
 }
 
+fetch_litellm_key_from_supabase() {
+    local user_id="$1"
+
+    if [ -z "$user_id" ]; then
+        return
+    fi
+
+    load_env_file
+
+    if [ -z "$NEXT_PUBLIC_SUPABASE_URL" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+        >&2 print_warning "Supabase credentials not available. Skipping LiteLLM key lookup."
+        return
+    fi
+
+    if ! command -v python3 &> /dev/null; then
+        >&2 print_warning "Python3 not available. Skipping LiteLLM key lookup."
+        return
+    fi
+
+    local endpoint="${NEXT_PUBLIC_SUPABASE_URL%/}/rest/v1/profiles?select=litellm_key&user_id=eq.${user_id}&limit=1"
+
+    local response
+    response=$(curl -s "$endpoint" \
+        -H "apikey: $SUPABASE_SERVICE_ROLE_KEY" \
+        -H "Authorization: Bearer $SUPABASE_SERVICE_ROLE_KEY" \
+        -H "Accept: application/json")
+
+    python3 -c "import json, sys
+data = sys.stdin.read()
+try:
+    rows = json.loads(data)
+    if isinstance(rows, list) and rows and rows[0].get('litellm_key'):
+        print(rows[0]['litellm_key'])
+except Exception:
+    pass" <<<"$response"
+}
+
+load_env_file() {
+    if [ "$ENV_LOADED" -eq 1 ]; then
+        return
+    fi
+
+    local env_file="${PROJECT_ROOT}/.env"
+    if [ -f "$env_file" ]; then
+        set -a
+        # shellcheck disable=SC1090
+        source "$env_file"
+        set +a
+        ENV_LOADED=1
+    fi
+}
+
 # Start callback server
 start_callback_server() {
     print_step "Starting local callback server on port $CALLBACK_PORT..."
@@ -133,6 +189,11 @@ start_nc_server() {
         if [ ! -z "$get_line" ]; then
             # Extract the path and query string
             local path=$(echo "$get_line" | awk '{print $2}')
+
+            # Ignore favicon.ico requests
+            if [[ "$path" == "/favicon.ico" ]]; then
+                continue
+            fi
             
             # Save to file and break
             echo "$path" > "$callback_file"
@@ -163,6 +224,12 @@ callback_data = None
 class CallbackHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         global callback_data
+
+        if self.path == '/favicon.ico':
+            self.send_response(204)
+            self.end_headers()
+            return
+
         callback_data = self.path
         
         # Send response
@@ -271,6 +338,8 @@ process_callback() {
     local state=""
     local litellm_key=""
 
+    local key_in_callback=false
+
     while IFS='=' read -r key value; do
         # URL decode the value
         value=$(url_decode "$value")
@@ -296,9 +365,40 @@ process_callback() {
                 ;;
             litellm_key)
                 litellm_key="$value"
+                key_in_callback=true
                 ;;
         esac
     done <<< "$params"
+
+    # Check if litellm_key was in the callback URL
+    if [ "$key_in_callback" = true ]; then
+        print_success "✅ LiteLLM key found in callback URL!"
+        echo ""
+    else
+        print_error "❌ LiteLLM key NOT found in callback URL!"
+        echo ""
+        print_warning "This means the desktop authentication flow is NOT working correctly."
+        print_warning "The key should be passed from /auth/desktop/callback → /auth/desktop → desktop app"
+        echo ""
+
+        # Try to fetch from Supabase for debugging purposes
+        if [ -n "$user_id" ]; then
+            print_step "Attempting to fetch key from Supabase for debugging..."
+            local fetched_key
+            fetched_key=$(fetch_litellm_key_from_supabase "$user_id" | tr -d '\r')
+            if [ -n "$fetched_key" ]; then
+                litellm_key="$fetched_key"
+                print_info "Key exists in database: ${fetched_key:0:20}...${fetched_key: -10}"
+                echo ""
+                print_warning "The key exists in the database but was not passed in the callback URL."
+                print_warning "This indicates a problem with the authentication flow."
+            else
+                print_error "No key found in database either!"
+                print_error "User may not have a LiteLLM key provisioned."
+            fi
+        fi
+        echo ""
+    fi
     
     # Display the extracted data
     echo -e "${GREEN}╔════════════════════════════════════════════════════════════╗${NC}"
@@ -406,18 +506,21 @@ test_litellm_key() {
     echo ""
 
     # Get the LiteLLM base URL from env or use default
+    load_env_file
     local litellm_url="${LITELLM_API_BASE_URL:-https://litellm-production-e2c6.up.railway.app}"
+    local litellm_model="${LITELLM_TEST_MODEL:-AppLayer}"
+    print_info "Model: $litellm_model"
 
     # Make a test request to LiteLLM
     local response=$(curl -s -w "\n%{http_code}" \
         -X POST "${litellm_url}/v1/chat/completions" \
         -H "Authorization: Bearer ${api_key}" \
         -H "Content-Type: application/json" \
-        -d '{
-            "model": "gpt-3.5-turbo",
-            "messages": [{"role": "user", "content": "Say hello!"}],
-            "max_tokens": 10
-        }' 2>/dev/null)
+        -d "{
+            \"model\": \"${litellm_model}\",
+            \"messages\": [{\"role\": \"user\", \"content\": \"Say hello!\"}],
+            \"max_tokens\": 10
+        }" 2>/dev/null)
 
     local http_code=$(echo "$response" | tail -n1)
     local body=$(echo "$response" | sed '$d')
@@ -517,5 +620,3 @@ main() {
 
 # Run main function
 main
-
-

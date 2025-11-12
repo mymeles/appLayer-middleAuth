@@ -12,32 +12,45 @@ export interface APIKey {
   updated_at: string
 }
 
-export async function createAPIKey(accessToken?: string | null): Promise<{ key: string } | null> {
+async function postLiteLLMKey(accessToken?: string | null): Promise<{ key?: string }> {
   if (!accessToken) {
-    console.error('Missing session. Unable to mint LiteLLM key.')
-    return null
+    throw new Error('Missing session. Unable to mint LiteLLM key.')
   }
 
+  const response = await fetch('/api/litellm/keys', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+  })
+
+  const payload = await response.json().catch(() => ({}))
+
+  if (!response.ok) {
+    throw new Error(payload?.error || 'Failed to mint LiteLLM key')
+  }
+
+  return payload
+}
+
+export async function createAPIKey(accessToken?: string | null): Promise<{ key: string } | null> {
   try {
-    const response = await fetch('/api/litellm/keys', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({}),
-    })
-
-    const payload = await response.json().catch(() => ({}))
-
-    if (!response.ok) {
-      throw new Error(payload?.error || 'Failed to mint LiteLLM key')
-    }
-
-    return { key: payload.key as string }
+    const payload = await postLiteLLMKey(accessToken)
+    return payload?.key ? { key: payload.key as string } : null
   } catch (error) {
     console.error('Error creating LiteLLM key:', error)
     return null
+  }
+}
+
+export async function ensureLiteLLMKey(accessToken?: string | null): Promise<boolean> {
+  try {
+    await postLiteLLMKey(accessToken)
+    return true
+  } catch (error) {
+    console.error('Error ensuring LiteLLM key:', error)
+    return false
   }
 }
 

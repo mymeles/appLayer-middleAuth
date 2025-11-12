@@ -32,14 +32,35 @@ async function getUserFromRequest(request: NextRequest): Promise<User | null> {
 }
 
 export async function POST(request: NextRequest) {
-  // Manual key creation is disabled - keys are auto-provisioned on login
-  return NextResponse.json(
-    {
-      error: 'Manual key creation is disabled. API keys are automatically provisioned on first login.',
-      message: 'Your API key was created automatically when you signed in. Check your profile or dashboard to view it.'
-    },
-    { status: 403 }
-  )
+  try {
+    const user = await getUserFromRequest(request)
+
+    if (!user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const result = await provisionLiteLLMKeyForUser(user)
+
+    if (!result) {
+      return NextResponse.json(
+        {
+          message: 'LiteLLM key already exists for this user.',
+        },
+        { status: 200 }
+      )
+    }
+
+    return NextResponse.json(
+      {
+        key: result.key,
+        key_prefix: result.key_prefix,
+      },
+      { status: 201 }
+    )
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unexpected error'
+    return NextResponse.json({ error: message }, { status: 500 })
+  }
 }
 
 export async function DELETE(request: NextRequest) {

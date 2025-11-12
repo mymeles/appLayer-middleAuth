@@ -30,11 +30,38 @@ function DesktopAuthPageContent() {
     try {
       // Get a fresh access token
       const { data: { session: freshSession }, error } = await supabase.auth.getSession()
-      
+
       if (error || !freshSession) {
         setError('Failed to get session. Please try again.')
         setRedirecting(false)
         return
+      }
+
+      // Always ensure we have a LiteLLM key
+      // Priority: 1) URL param, 2) Fetch from DB, 3) Provision new one
+      let keyToUse = liteLLMKey
+
+      if (!keyToUse) {
+        try {
+          // Try to get existing key or provision a new one
+          const response = await fetch('/api/litellm/ensure-key', {
+            method: 'POST',
+            headers: {
+              'Authorization': `Bearer ${freshSession.access_token}`,
+              'Content-Type': 'application/json'
+            }
+          })
+
+          if (response.ok) {
+            const data = await response.json()
+            keyToUse = data.key
+          } else {
+            console.error('Failed to ensure LiteLLM key:', await response.text())
+          }
+        } catch (err) {
+          console.error('Failed to ensure LiteLLM key:', err)
+          // Continue without key - user can still authenticate
+        }
       }
 
       // Build the redirect URL with tokens
@@ -50,8 +77,10 @@ function DesktopAuthPageContent() {
       if (state) {
         params.append('state', state)
       }
-      if (liteLLMKey) {
-        params.append('litellm_key', liteLLMKey)
+      if (keyToUse) {
+        params.append('litellm_key', keyToUse)
+      } else {
+        console.warn('No LiteLLM key available for desktop auth')
       }
 
       const desktopUrl = `${returnUrl}?${params.toString()}`
@@ -78,6 +107,7 @@ function DesktopAuthPageContent() {
 
   useEffect(() => {
     // If user is already authenticated, redirect to desktop app
+    // The handleDesktopRedirect function will fetch the key if not in URL params
     if (user && session) {
       handleDesktopRedirect()
     }

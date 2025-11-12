@@ -1,9 +1,10 @@
-// Script to wipe all user data from the database
+// Script to wipe all user + auth data from the database
 const { createClient } = require('@supabase/supabase-js')
 const fs = require('fs')
+const path = require('path')
 
-// Read .env file manually
-const envContent = fs.readFileSync('../../.env', 'utf8')
+// Load env vars from repo root .env
+const envContent = fs.readFileSync(path.join(__dirname, '../../.env'), 'utf8')
 const envVars = {}
 envContent.split('\n').forEach(line => {
   const match = line.match(/^([^#=]+)=(.*)$/)
@@ -16,108 +17,120 @@ const supabaseUrl = envVars.NEXT_PUBLIC_SUPABASE_URL
 const supabaseServiceKey = envVars.SUPABASE_SERVICE_ROLE_KEY
 
 if (!supabaseUrl || !supabaseServiceKey) {
-  console.error('❌ Missing Supabase credentials')
+  console.error('❌ Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env')
   process.exit(1)
 }
 
 const supabase = createClient(supabaseUrl, supabaseServiceKey)
+const authAdminBaseUrl = `${supabaseUrl.replace(/\/$/, '')}/auth/v1/admin/users`
+const authAdminHeaders = {
+  apikey: supabaseServiceKey,
+  Authorization: `Bearer ${supabaseServiceKey}`,
+  'Content-Type': 'application/json',
+}
+
+async function deleteAllRows(table, filterColumn = 'id') {
+  const { error } = await supabase.from(table).delete().neq(filterColumn, '00000000-0000-0000-0000-000000000000')
+  if (error) throw new Error(`Error deleting from ${table}: ${error.message}`)
+}
+
+async function deleteProfiles() {
+  const { error } = await supabase.from('profiles').delete().neq('user_id', '00000000-0000-0000-0000-000000000000')
+  if (error) throw new Error(`Error deleting profiles: ${error.message}`)
+}
+
+async function deleteAccountBalance() {
+  const { error } = await supabase.from('account_balance').delete().neq('user_id', '00000000-0000-0000-0000-000000000000')
+  if (error) throw new Error(`Error deleting account_balance: ${error.message}`)
+}
+
+async function hardDeleteAuthUser(userId) {
+  const response = await fetch(`${authAdminBaseUrl}/${userId}?should_soft_delete=false`, {
+    method: 'DELETE',
+    headers: authAdminHeaders,
+  })
+
+  if (!response.ok) {
+    const body = await response.text()
+    throw new Error(body || `HTTP ${response.status}`)
+  }
+}
+
+async function wipeAuthUsers() {
+  console.log('\nDeleting auth users via Supabase Admin API...')
+  const perPage = 1000
+  let page = 1
+  let deleted = 0
+
+  while (true) {
+    const { data, error } = await supabase.auth.admin.listUsers({ page, perPage })
+    if (error) throw new Error(`Error listing auth users: ${error.message}`)
+
+    if (!data?.users?.length) break
+
+    for (const user of data.users) {
+      try {
+        await hardDeleteAuthUser(user.id)
+        deleted += 1
+      } catch (deleteError) {
+        console.error(`❌ Failed to delete auth user ${user.id}:`, deleteError.message)
+      }
+    }
+
+    if (data.users.length < perPage) break
+    page += 1
+  }
+
+  console.log(`✅ Deleted ${deleted} auth user(s)`)
+}
 
 async function wipeDatabase() {
   console.log('⚠️  WARNING: This will delete ALL user data from the database!')
   console.log('⚠️  This action cannot be undone!\n')
-  
-  // Give user 3 seconds to cancel
+
   console.log('Starting in 3 seconds... Press Ctrl+C to cancel')
-  await new Promise(resolve => setTimeout(resolve, 1000))
-  console.log('2...')
-  await new Promise(resolve => setTimeout(resolve, 1000))
-  console.log('1...')
-  await new Promise(resolve => setTimeout(resolve, 1000))
+  for (const count of ['3', '2', '1']) {
+    console.log(`${count}...`)
+    await new Promise(resolve => setTimeout(resolve, 1000))
+  }
   console.log('\n🗑️  Starting database wipe...\n')
 
   try {
-    // Delete in order to respect foreign key constraints
-    
-    // 1. Delete usage logs
     console.log('Deleting usage_logs...')
-    const { error: usageError } = await supabase
-      .from('usage_logs')
-      .delete()
-      .neq('id', '00000000-0000-0000-0000-000000000000') // Delete all
-    
-    if (usageError) {
-      console.error('❌ Error deleting usage_logs:', usageError.message)
-    } else {
-      console.log('✅ usage_logs deleted')
-    }
+    await deleteAllRows('usage_logs')
+    console.log('✅ usage_logs deleted')
 
-    // 2. Delete credit transactions
     console.log('Deleting credit_transactions...')
-    const { error: transactionsError } = await supabase
-      .from('credit_transactions')
-      .delete()
-      .neq('id', '00000000-0000-0000-0000-000000000000')
-    
-    if (transactionsError) {
-      console.error('❌ Error deleting credit_transactions:', transactionsError.message)
-    } else {
-      console.log('✅ credit_transactions deleted')
-    }
+    await deleteAllRows('credit_transactions')
+    console.log('✅ credit_transactions deleted')
 
-    // 3. Delete API keys
+    console.log('Deleting subscriptions...')
+    await deleteAllRows('subscriptions', 'user_id')
+    console.log('✅ subscriptions deleted')
+
     console.log('Deleting api_keys...')
-    const { error: apiKeysError } = await supabase
-      .from('api_keys')
-      .delete()
-      .neq('id', '00000000-0000-0000-0000-000000000000')
-    
-    if (apiKeysError) {
-      console.error('❌ Error deleting api_keys:', apiKeysError.message)
-    } else {
-      console.log('✅ api_keys deleted')
-    }
+    await deleteAllRows('api_keys')
+    console.log('✅ api_keys deleted')
 
-    // 4. Delete account balances
     console.log('Deleting account_balance...')
-    const { error: balanceError } = await supabase
-      .from('account_balance')
-      .delete()
-      .neq('user_id', '00000000-0000-0000-0000-000000000000')
-    
-    if (balanceError) {
-      console.error('❌ Error deleting account_balance:', balanceError.message)
-    } else {
-      console.log('✅ account_balance deleted')
-    }
+    await deleteAccountBalance()
+    console.log('✅ account_balance deleted')
 
-    // 5. Delete profiles
     console.log('Deleting profiles...')
-    const { error: profilesError } = await supabase
-      .from('profiles')
-      .delete()
-      .neq('user_id', '00000000-0000-0000-0000-000000000000')
-    
-    if (profilesError) {
-      console.error('❌ Error deleting profiles:', profilesError.message)
-    } else {
-      console.log('✅ profiles deleted')
-    }
+    await deleteProfiles()
+    console.log('✅ profiles deleted')
 
-    // 6. Delete auth users (this will cascade delete everything else)
-    console.log('\nDeleting auth.users...')
-    console.log('⚠️  Note: This requires direct database access via SQL')
-    console.log('Run this SQL command in Supabase SQL Editor:')
-    console.log('\n---')
-    console.log('DELETE FROM auth.users;')
-    console.log('---\n')
+    await wipeAuthUsers()
 
     console.log('\n✅ Database wipe complete!')
-    console.log('⚠️  Remember to also run the SQL command above to delete auth users')
-    
+    console.log('👉 Reminder: clear browser local-storage/session for your app domain to drop cached sessions.')
   } catch (error) {
-    console.error('❌ Error during database wipe:', error)
+    console.error('❌ Error during database wipe:', error.message)
+    process.exit(1)
   }
 }
 
-wipeDatabase().catch(console.error)
-
+wipeDatabase().catch((err) => {
+  console.error('Unexpected error:', err)
+  process.exit(1)
+})

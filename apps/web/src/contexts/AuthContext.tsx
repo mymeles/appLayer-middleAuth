@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import { User, Session } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
+import { ensureLiteLLMKey } from '@/lib/api-keys'
 
 interface AuthContextType {
   user: User | null
@@ -31,6 +32,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
+  const [lastEnsuredUserId, setLastEnsuredUserId] = useState<string | null>(null)
   const router = useRouter()
 
   useEffect(() => {
@@ -53,11 +55,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => subscription.unsubscribe()
   }, [])
 
+  useEffect(() => {
+    if (!session?.access_token || !user) {
+      return
+    }
+
+    if (lastEnsuredUserId === user.id) {
+      return
+    }
+
+    ensureLiteLLMKey(session.access_token)
+      .catch((error) => {
+        console.error('Failed to ensure LiteLLM key for user', user.id, error)
+      })
+      .finally(() => setLastEnsuredUserId(user.id))
+  }, [session?.access_token, user, lastEnsuredUserId])
+
   const signOut = async () => {
     try {
       // Clear local state immediately
       setUser(null)
       setSession(null)
+      setLastEnsuredUserId(null)
 
       // Sign out from Supabase
       await supabase.auth.signOut()
